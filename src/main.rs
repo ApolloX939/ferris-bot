@@ -1,5 +1,92 @@
 mod settings;
 
-fn main() {
-    println!("Hello, world!");
+use std::error::Error;
+use std::sync::Arc;
+
+use ferris_luanti::media_cache::DirMediaCache;
+use ferris_luanti::prelude::*;
+use ferris_luanti::viewer::{Options, Viewers};
+
+use settings::Settings;
+
+/// Where the server's textures and models are kept, for viewers to draw with.
+const MEDIA_CACHE: &str = "media-cache";
+
+fn main() -> Result<(), Box<dyn Error>> {
+    load_dotenv()?;
+    let settings = Settings::read(|key| std::env::var(key).ok())?;
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()?
+        .block_on(run(settings))
+}
+
+/// Adds what is in `.env`, if there is one, to the environment. Call it before
+/// any other thread starts.
+fn load_dotenv() -> Result<(), String> {
+    match dotenvy::dotenv() {
+        Ok(_) => Ok(()),
+        Err(error) if error.not_found() => Ok(()),
+        // the error itself would quote the bad line, which may hold the password
+        Err(_) => Err("could not read .env: check its syntax".to_string()),
+    }
+}
+
+/// Joins the server and stays until Ctrl+C or the server closes the
+/// connection, printing the chat and serving viewers.
+async fn run(settings: Settings) -> Result<(), Box<dyn Error>> {
+    let mut config = Config::new(&settings.name);
+    config.media_cache = Some(Arc::new(DirMediaCache::new(MEDIA_CACHE)?));
+    let auth = SrpLogin::new(settings.password);
+    // registers the account if the name is free
+    let mut bot = Client::connect(&settings.address, config, auth).await?;
+
+    // this computer only, with a new token each run
+    let viewers = Viewers::listen(Options::default())?;
+    viewers.watch(&mut bot);
+    viewers.allow_control(true);
+    println!(
+        "-- viewers: connect to {} with token {}",
+        viewers.address(),
+        viewers.token()
+    );
+
+    let mut joined = false;
+    let interrupted = tokio::signal::ctrl_c();
+    tokio::pin!(interrupted);
+    loop {
+        tokio::select! {
+            // this also serves the viewers, so it has to keep being called
+            event = bot.next_event() => match event? {
+                Some(Event::Ready) => {
+                    joined = true;
+                    println!("-- joined {} as {}", settings.address, settings.name);
+                }
+                Some(Event::Denied { reason, custom_reason, .. }) => {
+                    return Err(format!("refused: {reason:?} {}", printable(&custom_reason)).into());
+                }
+                Some(Event::Chat { message, .. }) => {
+                    println!("{}", printable(&unescape_enriched(&message)));
+                }
+                Some(Event::Died) => bot.respawn().await?,
+                Some(_) => {}
+                None if !joined => return Err("could not join".into()),
+                None => {
+                    println!("-- the server closed the connection");
+                    return Ok(());
+                }
+            },
+            result = &mut interrupted => {
+                result?;
+                break;
+            }
+        }
+    }
+    bot.disconnect().await?;
+    Ok(())
+}
+
+/// Text from the server, without anything that could steer the terminal.
+fn printable(text: &str) -> String {
+    text.chars().filter(|c| !c.is_control()).collect()
 }

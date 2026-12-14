@@ -42,7 +42,7 @@ mod tests {
 
     #[test]
     fn all_three_are_read() {
-        let settings = read(&ALL).ok().expect("complete settings");
+        let settings = read(&ALL).unwrap_or_else(|error| panic!("{error}"));
         assert_eq!(settings.address, "localhost:30000");
         assert_eq!(settings.name, "ferris");
         assert_eq!(settings.password, "secret");

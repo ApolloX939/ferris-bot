@@ -27,3 +27,9 @@ rustc-ice-*.txt
 # Added by cargo
 
 /target
+
+# Local settings and secrets
+.env
+
+# Server media downloaded by the bot
+/media-cache
