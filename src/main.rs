@@ -41,8 +41,11 @@ async fn run(settings: Settings) -> Result<(), Box<dyn Error>> {
     // registers the account if the name is free
     let mut bot = Client::connect(&settings.address, config, auth).await?;
 
-    // this computer only, with a new token each run
-    let viewers = Viewers::listen(Options::default())?;
+    // no token is given, so a new one is made each run, which a viewer on
+    // another computer needs in order to take control
+    let mut options = Options::default();
+    options.address = settings.viewer_address;
+    let viewers = Viewers::listen(options)?;
     viewers.watch(&mut bot);
     viewers.allow_control(true);
     println!(
