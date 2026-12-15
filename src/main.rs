@@ -1,4 +1,5 @@
 mod game;
+mod news;
 mod recipes;
 mod settings;
 mod storage;
@@ -75,6 +76,12 @@ async fn run(settings: Settings) -> Result<(), Box<dyn Error>> {
                     println!("{}", printable(&unescape_enriched(&message)));
                 }
                 Some(Event::Died) => bot.respawn().await?,
+                Some(Event::ShowFormspec { formname, formspec }) => {
+                    if let Some(answer) = news::close(&formname, &formspec) {
+                        bot.send_form_fields(&formname, &answer).await?;
+                        println!("-- closed the server news");
+                    }
+                }
                 Some(_) => {}
                 None if !joined => return Err("could not join".into()),
                 None => {
