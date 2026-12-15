@@ -108,8 +108,11 @@ fn picture_button(elements: &[Element], picture: &str) -> Option<String> {
 /// The name of a button showing this item.
 fn item_button(elements: &[Element], wanted: &str) -> Option<String> {
     all(elements).into_iter().find_map(|element| match element {
-        // the item may come with a count after it
-        Element::ItemImageButton { item, name, .. } if item.split(' ').next() == Some(wanted) => {
+        // the item may come with a count after it; a category of the item list
+        // has an item for its picture, but is not that item
+        Element::ItemImageButton { item, name, .. }
+            if item.split(' ').next() == Some(wanted) && !name.starts_with("category_") =>
+        {
             Some(name.clone())
         }
         _ => None,
@@ -123,10 +126,12 @@ mod tests {
     const TAB: &str = "image_button[0,0;1,1;ui_craftguide_icon.png;tab;]";
 
     /// Every button the walk wants, some of them inside a container. The
-    /// page arrow and the recipe arrow look alike but for their size.
+    /// page arrow and the recipe arrow look alike but for their size, and a
+    /// category of the item list has an item for its picture.
     const REST: &str = "container[1,1]\
         field[0,0;4,1;searchbox;;]\
         image_button[4,0;1,1;ui_search_icon.png;find;]\
+        item_image_button[0,0;1,1;sbz_resources:core_dust;category_most;]\
         item_image_button[0,1;1,1;sbz_resources:core_dust;dust;]\
         item_image_button[1,1;1,1;sbz_resources:robotic_arm;arm;]\
         image_button[0,2;1,1;ui_dir_icon.png;page;]\
