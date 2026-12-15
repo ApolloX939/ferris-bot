@@ -11,7 +11,7 @@ use crate::storage;
 use crate::walk::Walk;
 
 /// Where recipes are kept, a file per game.
-const FOLDER: &str = "recipes";
+pub const FOLDER: &str = "recipes";
 
 /// How many items between reports of progress.
 const REPORT: usize = 50;

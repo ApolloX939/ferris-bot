@@ -1,3 +1,4 @@
+mod cli;
 mod collect;
 mod game;
 mod guide;
@@ -16,7 +17,9 @@ use ferris_luanti::media_cache::DirMediaCache;
 use ferris_luanti::prelude::*;
 use ferris_luanti::viewer::{Options, Viewers};
 
+use cli::Command;
 use collect::Collecting;
+use game::Game;
 use settings::Settings;
 
 /// Where the server's textures and models are kept, for viewers to draw with.
@@ -26,6 +29,32 @@ const MEDIA_CACHE: &str = "media-cache";
 const NEWS_FILE: &str = "news.txt";
 
 fn main() -> Result<(), Box<dyn Error>> {
+    match cli::parse(std::env::args().skip(1))? {
+        Command::Join => join(),
+        Command::Plan { item, count } => show_plan(&item, count),
+    }
+}
+
+/// Says how to make an item from the recipes collected earlier.
+fn show_plan(item: &str, count: u32) -> Result<(), Box<dyn Error>> {
+    // the one game there are recipes for so far
+    let folder = Path::new(collect::FOLDER);
+    let saved = storage::load(folder, Game::SkyblockZero).map_err(|error| {
+        let file = storage::file(folder, Game::SkyblockZero);
+        format!(
+            "could not read {} ({error}): run the bot once to collect recipes",
+            file.display()
+        )
+    })?;
+    print!(
+        "{}",
+        planner::plan(&saved.recipes, &saved.groups(), item, count)?
+    );
+    Ok(())
+}
+
+/// Joins the server with the settings from `.env`.
+fn join() -> Result<(), Box<dyn Error>> {
     load_dotenv()?;
     let settings = Settings::read(|key| std::env::var(key).ok())?;
     tokio::runtime::Builder::new_current_thread()
