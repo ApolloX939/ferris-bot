@@ -1,10 +1,12 @@
 mod capture;
+mod collect;
 mod game;
 mod guide;
 mod news;
 mod recipes;
 mod settings;
 mod storage;
+mod walk;
 
 use std::error::Error;
 use std::path::Path;
