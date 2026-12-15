@@ -1,3 +1,4 @@
+mod game;
 mod settings;
 
 use std::error::Error;
