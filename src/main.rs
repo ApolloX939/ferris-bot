@@ -1,5 +1,6 @@
 mod capture;
 mod game;
+mod guide;
 mod news;
 mod recipes;
 mod settings;
