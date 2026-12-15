@@ -1,4 +1,5 @@
 mod game;
+mod recipes;
 mod settings;
 
 use std::error::Error;
