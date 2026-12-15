@@ -5,6 +5,7 @@ mod settings;
 mod storage;
 
 use std::error::Error;
+use std::path::Path;
 use std::sync::Arc;
 
 use ferris_luanti::media_cache::DirMediaCache;
@@ -15,6 +16,9 @@ use settings::Settings;
 
 /// Where the server's textures and models are kept, for viewers to draw with.
 const MEDIA_CACHE: &str = "media-cache";
+
+/// Where the server's latest news is kept.
+const NEWS_FILE: &str = "news.txt";
 
 fn main() -> Result<(), Box<dyn Error>> {
     load_dotenv()?;
@@ -77,9 +81,10 @@ async fn run(settings: Settings) -> Result<(), Box<dyn Error>> {
                 }
                 Some(Event::Died) => bot.respawn().await?,
                 Some(Event::ShowFormspec { formname, formspec }) => {
-                    if let Some(answer) = news::close(&formname, &formspec) {
-                        bot.send_form_fields(&formname, &answer).await?;
-                        println!("-- closed the server news");
+                    if let Some(news) = news::read(&formname, &formspec) {
+                        news::save(Path::new(NEWS_FILE), &news.text)?;
+                        bot.send_form_fields(&formname, &news.close).await?;
+                        println!("-- saved the server news to {NEWS_FILE} and closed it");
                     }
                 }
                 Some(_) => {}

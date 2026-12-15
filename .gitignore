@@ -33,3 +33,6 @@ rustc-ice-*.txt
 
 # Server media downloaded by the bot
 /media-cache
+
+# The latest server news the bot saw
+/news.txt
