@@ -1,6 +1,7 @@
 mod game;
 mod recipes;
 mod settings;
+mod storage;
 
 use std::error::Error;
 use std::sync::Arc;

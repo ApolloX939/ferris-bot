@@ -556,6 +556,8 @@ version = "0.1.0"
 dependencies = [
  "dotenvy",
  "ferris-luanti",
+ "serde",
+ "serde_json",
  "tokio",
 ]
 
