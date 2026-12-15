@@ -2,6 +2,7 @@ mod collect;
 mod game;
 mod guide;
 mod news;
+mod planner;
 mod recipes;
 mod settings;
 mod storage;
