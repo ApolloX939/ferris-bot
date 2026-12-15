@@ -6,14 +6,14 @@ use std::collections::{BTreeMap, BTreeSet};
 const GROUP: &str = "group:";
 
 /// So many of an item, or of any item in some groups.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
 pub struct Stack {
     pub name: String,
     pub count: u16,
 }
 
 /// One way to make something.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
 pub struct Recipe {
     /// How it is made, such as `normal` or `crushing`.
     pub method: String,
