@@ -37,5 +37,5 @@ rustc-ice-*.txt
 # The latest server news the bot saw
 /news.txt
 
-# Raw screens captured from a server
-/recipes/screens
+# Collected recipes, which the bot can make again
+/recipes
