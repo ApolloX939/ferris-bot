@@ -1,3 +1,4 @@
+mod capture;
 mod game;
 mod news;
 mod recipes;
@@ -12,6 +13,8 @@ use ferris_luanti::media_cache::DirMediaCache;
 use ferris_luanti::prelude::*;
 use ferris_luanti::viewer::{Options, Viewers};
 
+use capture::Capture;
+use game::Game;
 use settings::Settings;
 
 /// Where the server's textures and models are kept, for viewers to draw with.
@@ -19,6 +22,12 @@ const MEDIA_CACHE: &str = "media-cache";
 
 /// Where the server's latest news is kept.
 const NEWS_FILE: &str = "news.txt";
+
+/// Where recipes are kept, a file per game.
+const RECIPES: &str = "recipes";
+
+/// Where the raw screens of the crafting guide are kept.
+const SCREENS: &str = "recipes/screens";
 
 fn main() -> Result<(), Box<dyn Error>> {
     load_dotenv()?;
@@ -63,6 +72,7 @@ async fn run(settings: Settings) -> Result<(), Box<dyn Error>> {
     );
 
     let mut joined = false;
+    let mut capture = None;
     let interrupted = tokio::signal::ctrl_c();
     tokio::pin!(interrupted);
     loop {
@@ -72,7 +82,10 @@ async fn run(settings: Settings) -> Result<(), Box<dyn Error>> {
                 Some(Event::Ready) => {
                     joined = true;
                     println!("-- joined {} as {}", settings.address, settings.name);
+                    capture = wanted_capture(bot.session());
+                    look(&mut bot, &mut capture).await?;
                 }
+                Some(Event::InventoryFormspecChanged) => look(&mut bot, &mut capture).await?,
                 Some(Event::Denied { reason, custom_reason, .. }) => {
                     return Err(format!("refused: {reason:?} {}", printable(&custom_reason)).into());
                 }
@@ -101,6 +114,44 @@ async fn run(settings: Settings) -> Result<(), Box<dyn Error>> {
         }
     }
     bot.disconnect().await?;
+    Ok(())
+}
+
+/// The walk through the crafting guide, if this is a game the bot knows and
+/// has no recipes for.
+fn wanted_capture(session: &Session<SrpLogin>) -> Option<Capture> {
+    let Some(game) = session
+        .item_defs()
+        .and_then(|items| Game::detect(items.names()))
+    else {
+        println!("-- not a game the bot can collect recipes from");
+        return None;
+    };
+    println!("-- this server runs {}", game.id());
+    (!storage::file(Path::new(RECIPES), game).exists()).then(Capture::default)
+}
+
+/// Saves the inventory screen and presses on to the next, if the walk is on.
+async fn look(
+    bot: &mut Client<SrpLogin>,
+    capture: &mut Option<Capture>,
+) -> Result<(), Box<dyn Error>> {
+    let Some(walk) = capture else {
+        return Ok(());
+    };
+    let Some(screen) = bot.session().inventory_formspec().map(str::to_owned) else {
+        return Ok(());
+    };
+    let Some(shot) = walk.screen(&screen) else {
+        return Ok(());
+    };
+    std::fs::create_dir_all(SCREENS)?;
+    std::fs::write(format!("{SCREENS}/{}.formspec", shot.name), &screen)?;
+    println!("-- saved screen {}", shot.name);
+    if let Some(press) = shot.press {
+        // the inventory screen is the form with no name
+        bot.send_form_fields("", &press).await?;
+    }
     Ok(())
 }
 
